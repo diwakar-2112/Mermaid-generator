@@ -120,7 +120,7 @@
         </div>
       </div>
       <div class="controls">
-        <select id="theme" title="Mermaid Theme">
+        <select id="theme" title="Mermaid Theme" style="background-color: #141a25;">
           <option value="dark" selected>Theme: dark</option>
           <option value="default">Theme: default</option>
           <option value="neutral">Theme: neutral</option>
@@ -129,7 +129,7 @@
         </select>
         <button class="btn" id="load">Load</button>
         <button class="btn" id="save">Save</button>
-        <button class="btn primary" id="renderBtn">Render</button>
+        <p id="renderBtn"></p>
       </div>
     </div>
   </header>
@@ -194,9 +194,9 @@
     </section>
   </main>
 
-  <footer>
+  <!-- <footer>
     <div>Tip: add <span class="kbd">%%{init: { 'theme': 'dark' }}%%</span> at top to override theme per diagram</div>
-  </footer>
+  </footer> -->
 </div>
 
 <!-- Mermaid (global) -->
