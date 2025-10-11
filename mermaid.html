@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mermaid Lab — Paste & Render</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --h: 195;
+    --bg: #0c0f14;
+    --panel: #10151f;
+    --panel-2:#0d121b;
+    --text:#e7edf5;
+    --muted:#8aa0b8;
+    --neon: hsl(var(--h) 100% 60%);
+    --neon-2: hsl(calc(var(--h)+25) 100% 62%);
+    --stroke: rgba(255,255,255,.08);
+    --radius: 14px;
+    --shadow: 0 10px 32px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family:Inter,system-ui,Segoe UI,Roboto,Arial;
+    color:var(--text); background:
+      radial-gradient(1200px 700px at 80% -10%, #0a1830a1, transparent 55%),
+      radial-gradient(900px 600px at -10% 30%, #1a0930a1, transparent 55%),
+      var(--bg);
+  }
+  a{color:inherit}
+  .app{display:grid; grid-template-rows:auto 1fr auto; min-height:100vh}
+  header{
+    position:sticky; top:0; z-index:10; backdrop-filter: blur(10px);
+    background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+    border-bottom:1px solid var(--stroke);
+  }
+  .bar{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 14px; max-width:1200px; margin:auto}
+  .brand{display:flex; align-items:center; gap:10px}
+  .logo{width:34px; aspect-ratio:1; border-radius:10px; background:
+    radial-gradient(70% 70% at 50% 50%, var(--neon), transparent 60%),
+    linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,0));
+    box-shadow: 0 0 16px var(--neon), 0 0 36px color-mix(in oklab, var(--neon), transparent 70%);
+  }
+  .title{font-weight:800; letter-spacing:.3px}
+  .hint{color:var(--muted); font-size:12px}
+  .controls{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+  .btn, select, .input, .range{
+    background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+    color:var(--text); border:1px solid var(--stroke); border-radius:10px; padding:10px 12px; font-weight:600;
+  }
+  .btn.primary{
+    background:linear-gradient(90deg, var(--neon), var(--neon-2)); color:#041018; border-color: transparent;
+    box-shadow: 0 0 18px color-mix(in oklab, var(--neon), transparent 70%);
+  }
+  .btn:disabled{opacity:.6; cursor:not-allowed}
+  .pill{padding:8px 10px; border-radius:999px; border:1px dashed var(--stroke); color:var(--muted); font-size:12px}
+
+  main{
+    max-width:1200px; margin:16px auto; padding:0 14px;
+    display:grid; gap:14px; grid-template-columns: 480px 1fr;
+  }
+  @media (max-width:1100px){ main{grid-template-columns:1fr} }
+
+  .panel{
+    background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+    border:1px solid var(--stroke); border-radius:var(--radius); box-shadow:var(--shadow);
+  }
+  .panel .head{
+    padding:12px; display:flex; align-items:center; justify-content:space-between; gap:8px;
+    border-bottom:1px solid var(--stroke);
+  }
+  .panel .body{padding:12px}
+  textarea{
+    width:100%; min-height:380px; max-height:60vh; resize:vertical;
+    padding:12px 12px 32px; border-radius:10px; border:1px solid var(--stroke);
+    background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
+    color:var(--text); font:600 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    outline:none;
+  }
+  .editor-tools{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
+  .statline{display:flex; gap:10px; align-items:center; color:var(--muted); font-size:12px; margin-top:8px}
+
+  .preview-wrap{display:grid; grid-template-rows:auto 1fr}
+  .preview-controls{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+  .canvas{
+    padding:14px; overflow:auto; min-height:420px; max-height:calc(80vh - 80px);
+  }
+  .canvas-inner{
+    display:inline-block; transform-origin: 0 0;
+    background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+    border:1px solid var(--stroke); border-radius:12px; padding:12px;
+  }
+  .error{
+    white-space:pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas;
+    color:#ffd0d0; background:#3a0b0b; border:1px solid #5a1919; padding:10px; border-radius:10px; margin-top:10px;
+    display:none;
+  }
+  footer{
+    border-top:1px solid var(--stroke); padding:12px 14px; color:var(--muted); font-size:12px;
+    display:flex; align-items:center; justify-content:center; gap:10px;
+  }
+  .grid{display:grid; gap:8px}
+  .spacer{flex:1}
+  .range{padding:8px}
+  input[type="range"]{accent-color:var(--neon)}
+  .kbd{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas; font-size:12px; border:1px solid var(--stroke); padding:2px 6px; border-radius:6px; color:var(--muted)}
+  .drop{border:2px dashed var(--stroke); border-radius:12px; padding:10px; text-align:center; color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="bar">
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <div class="title">Mermaid Lab</div>
+          <div class="hint">Paste Mermaid code → Render instantly</div>
+        </div>
+      </div>
+      <div class="controls">
+        <select id="theme" title="Mermaid Theme">
+          <option value="dark" selected>Theme: dark</option>
+          <option value="default">Theme: default</option>
+          <option value="neutral">Theme: neutral</option>
+          <option value="forest">Theme: forest</option>
+          <option value="base">Theme: base</option>
+        </select>
+        <button class="btn" id="load">Load</button>
+        <button class="btn" id="save">Save</button>
+        <button class="btn primary" id="renderBtn">Render</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Editor -->
+    <section class="panel">
+      <div class="head">
+        <div style="display:flex; align-items:center; gap:8px">
+          <strong>Editor</strong>
+          <span class="pill">⌘/Ctrl + Enter to render</span>
+        </div>
+        <div class="controls">
+          <select id="examples">
+            <option value="">Examples…</option>
+            <option value="flowchart">Flowchart</option>
+            <option value="sequence">Sequence Diagram</option>
+            <option value="class">Class Diagram</option>
+            <option value="state">State Diagram</option>
+            <option value="er">ER Diagram</option>
+            <option value="gantt">Gantt</option>
+            <option value="pie">Pie</option>
+            <option value="journey">User Journey</option>
+          </select>
+          <button class="btn" id="paste">Paste</button>
+          <button class="btn" id="clear">Clear</button>
+        </div>
+      </div>
+      <div class="body">
+        <textarea id="code" spellcheck="false" placeholder="Paste Mermaid here…"></textarea>
+        <div class="editor-tools">
+          <div class="drop" id="drop">Drop a .mmd file or paste ```mermaid fenced code</div>
+        </div>
+        <div class="statline">
+          <span id="stats">0 chars</span>
+          <span class="spacer"></span>
+          <span class="kbd">Mermaid v10+</span>
+        </div>
+        <div id="err" class="error"></div>
+      </div>
+    </section>
+
+    <!-- Preview -->
+    <section class="panel preview-wrap">
+      <div class="head">
+        <div class="controls preview-controls" style="width:100%">
+          <strong>Preview</strong>
+          <div class="spacer"></div>
+          <label class="kbd">Zoom</label>
+          <input id="zoom" type="range" min="25" max="200" value="100" class="range" />
+          <button class="btn" id="fit">Fit</button>
+          <button class="btn" id="copySvg">Copy SVG</button>
+          <button class="btn" id="downloadSvg">Export SVG</button>
+          <button class="btn" id="downloadPng">Export PNG</button>
+        </div>
+      </div>
+      <div class="body canvas" id="canvas">
+        <div class="canvas-inner" id="canvasInner">
+          <div id="preview"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div>Tip: add <span class="kbd">%%{init: { 'theme': 'dark' }}%%</span> at top to override theme per diagram</div>
+  </footer>
+</div>
+
+<!-- Mermaid (global) -->
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+  // --- Utilities ---
+  const $ = (q, r=document)=>r.querySelector(q);
+  const $$ = (q, r=document)=>[...r.querySelectorAll(q)];
+  const debounce = (fn, ms=500)=>{ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a), ms)} };
+
+  const els = {
+    theme: $('#theme'),
+    code: $('#code'),
+    renderBtn: $('#renderBtn'),
+    err: $('#err'),
+    stats: $('#stats'),
+    zoom: $('#zoom'),
+    canvas: $('#canvas'),
+    canvasInner: $('#canvasInner'),
+    preview: $('#preview'),
+    fit: $('#fit'),
+    examples: $('#examples'),
+    paste: $('#paste'),
+    clear: $('#clear'),
+    save: $('#save'),
+    load: $('#load'),
+    copySvg: $('#copySvg'),
+    downloadSvg: $('#downloadSvg'),
+    downloadPng: $('#downloadPng'),
+    drop: $('#drop')
+  };
+
+  const DEFAULT_CODE = `%%{init: {'theme': 'dark'}}%%
+flowchart TD
+  A[Start] -->|Init| B{Ready?}
+  B -- Yes --> C[Launch]
+  B -- No  --> D[Fix]
+  D --> B
+  C --> E((Success))
+`;
+
+  // Init Mermaid
+  function initMermaid(theme='dark'){
+    mermaid.initialize({
+      startOnLoad:false,
+      theme,
+      securityLevel:'strict',
+      look: 'classic', // stable visuals
+      fontFamily: 'Inter, ui-sans-serif, system-ui'
+    });
+  }
+  initMermaid(els.theme.value);
+
+  // Live stats
+  function updateStats(){
+    const len = els.code.value.length;
+    els.stats.textContent = `${len} chars`;
+  }
+
+  // Extract mermaid fence if present
+  function extractFence(text){
+    // supports ```mermaid ... ``` blocks
+    const re = /```(?:mermaid)?\s*([\s\S]*?)```/im;
+    const m = re.exec(text);
+    return m ? m[1].trim() : text.trim();
+  }
+
+  // Render
+  let renderCount = 0;
+  async function renderDiagram(){
+    const raw = els.code.value;
+    const code = extractFence(raw);
+    els.err.style.display='none';
+    els.preview.innerHTML = ''; // clear
+
+    if(!code){ updateStats(); return; }
+
+    // Ensure current theme
+    initMermaid(els.theme.value);
+    try{
+      const id = 'mmd-' + (++renderCount);
+      const { svg/*, bindFunctions*/ } = await mermaid.render(id, code);
+      els.preview.innerHTML = svg;
+      // reset zoom scale to current slider
+      const z = Number(els.zoom.value)/100;
+      els.canvasInner.style.transform = `scale(${z})`;
+      updateStats();
+    }catch(e){
+      els.err.textContent = String(e?.message || e);
+      els.err.style.display='block';
+    }
+  }
+  const debouncedRender = debounce(renderDiagram, 500);
+
+  // Handlers
+  els.renderBtn.addEventListener('click', renderDiagram);
+  els.code.addEventListener('input', ()=>{ updateStats(); debouncedRender(); });
+  els.theme.addEventListener('change', renderDiagram);
+
+  // Zoom
+  els.zoom.addEventListener('input', ()=>{
+    const z = Number(els.zoom.value)/100;
+    els.canvasInner.style.transform = `scale(${z})`;
+  });
+  // Fit to width
+  els.fit.addEventListener('click', ()=>{
+    const svg = $('svg', els.preview);
+    if(!svg) return;
+    const bbox = svg.getBBox();
+    const avail = els.canvas.clientWidth - 32; // padding
+    const scale = Math.max(0.1, Math.min(2, avail / Math.max(1, bbox.width)));
+    els.zoom.value = Math.round(scale*100);
+    els.canvasInner.style.transform = `scale(${scale})`;
+  });
+
+  // Examples
+  const EXAMPLES = {
+    flowchart: `flowchart LR
+  subgraph Pipeline
+  A[Fetch] --> B[Parse]
+  B --> C{Valid?}
+  C -- Yes --> D[Transform]
+  C -- No  --> E[Reject]
+  D --> F[(DB)]
+  end`,
+    sequence: `sequenceDiagram
+  actor U as User
+  participant A as App
+  participant API
+  U->>A: Clicks "Save"
+  A->>API: POST /save
+  API-->>A: 200 OK
+  A-->>U: Toast "Saved"`,
+    class: `classDiagram
+  class Order{
+    +id: UUID
+    +submit()
+    -validate()
+  }
+  class Validator{
+    +check()
+  }
+  Order --> Validator`,
+    state: `stateDiagram-v2
+  [*] --> Idle
+  Idle --> Running: start
+  Running --> Idle: stop
+  Running --> Error: fail
+  Error --> [*]`,
+    er: `erDiagram
+  USER ||--o{ ORDER : places
+  ORDER ||--|{ LINE-ITEM : contains
+  USER {
+    string id
+    string email
+  }`,
+    gantt: `gantt
+  dateFormat  YYYY-MM-DD
+  title Sprint Plan
+  section Dev
+  Spec     :a1, 2025-10-01, 3d
+  Build    :after a1, 5d
+  Test     : 3d`,
+    pie: `pie title Languages used
+  "TypeScript" : 45
+  "Java" : 25
+  "Python" : 20
+  "Other" : 10`,
+    journey: `journey
+  title Checkout Flow
+  section Browse
+    Landing: 3: user
+    PDP: 4: user
+  section Purchase
+    Cart: 3: user
+    Pay: 2: user`
+  };
+  els.examples.addEventListener('change', ()=>{
+    const k = els.examples.value;
+    if(!k) return;
+    els.code.value = EXAMPLES[k];
+    updateStats();
+    renderDiagram();
+    els.examples.value = '';
+  });
+
+  // Paste from clipboard
+  els.paste.addEventListener('click', async ()=>{
+    try{
+      const t = await navigator.clipboard.readText();
+      if(!t) return;
+      els.code.value = extractFence(t);
+      updateStats();
+      renderDiagram();
+    }catch(e){
+      alert('Clipboard not available');
+    }
+  });
+
+  // Clear
+  els.clear.addEventListener('click', ()=>{
+    els.code.value = '';
+    updateStats();
+    els.preview.innerHTML = '';
+    els.err.style.display='none';
+  });
+
+  // Save/Load (localStorage)
+  const KEY = 'mermaid-lab-code';
+  els.save.addEventListener('click', ()=>{
+    try{ localStorage.setItem(KEY, els.code.value); alert('Saved locally.'); }catch(e){ alert('Save failed.'); }
+  });
+  els.load.addEventListener('click', ()=>{
+    const v = localStorage.getItem(KEY);
+    if(v!=null){ els.code.value = v; updateStats(); renderDiagram(); }
+  });
+
+  // Keyboard shortcut
+  document.addEventListener('keydown', (e)=>{
+    if((e.metaKey || e.ctrlKey) && e.key === 'Enter'){
+      e.preventDefault(); renderDiagram();
+    }
+  });
+
+  // Drag & Drop
+  ;['dragenter','dragover','dragleave','drop'].forEach(evt=>{
+    els.drop.addEventListener(evt, e=>{ e.preventDefault(); e.stopPropagation(); });
+  });
+  els.drop.addEventListener('drop', async (e)=>{
+    const f = e.dataTransfer.files?.[0];
+    if(!f) return;
+    if(!/\.mmd|\.txt|\.md$/i.test(f.name)){ alert('Drop a .mmd/.md/.txt file'); return; }
+    const text = await f.text();
+    els.code.value = extractFence(text);
+    updateStats();
+    renderDiagram();
+  });
+
+  // Copy SVG
+  els.copySvg.addEventListener('click', async ()=>{
+    const svg = $('svg', els.preview);
+    if(!svg){ alert('Nothing to copy'); return; }
+    const xml = new XMLSerializer().serializeToString(svg);
+    try{
+      await navigator.clipboard.writeText(xml);
+      alert('SVG copied to clipboard');
+    }catch(e){
+      alert('Clipboard blocked');
+    }
+  });
+
+  // Download SVG
+  els.downloadSvg.addEventListener('click', ()=>{
+    const svg = $('svg', els.preview);
+    if(!svg){ alert('Nothing to export'); return; }
+    const xml = new XMLSerializer().serializeToString(svg);
+    const blob = new Blob([xml], {type:'image/svg+xml'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'diagram.svg';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  // Download PNG
+  els.downloadPng.addEventListener('click', ()=>{
+    const svg = $('svg', els.preview);
+    if(!svg){ alert('Nothing to export'); return; }
+    const xml = new XMLSerializer().serializeToString(svg);
+    const img = new Image();
+    img.onload = ()=>{
+      const ratio = devicePixelRatio || 1;
+      const w = img.width, h = img.height;
+      const c = document.createElement('canvas');
+      c.width = Math.ceil(w*ratio);
+      c.height = Math.ceil(h*ratio);
+      const ctx = c.getContext('2d');
+      ctx.setTransform(ratio,0,0,ratio,0,0);
+      // Optional white bg: comment to keep transparent
+      // ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,w,h);
+      ctx.drawImage(img, 0, 0);
+      c.toBlob((blob)=>{
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'diagram.png';
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }, 'image/png', 1);
+    };
+    img.onerror = ()=> alert('PNG export failed');
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+  });
+
+  // Boot
+  (function boot(){
+    // load previous or default
+    const prev = localStorage.getItem(KEY);
+    els.code.value = prev || DEFAULT_CODE;
+    updateStats();
+    renderDiagram();
+  })();
+</script>
+</body>
+</html>
